@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeoZarr status and plans</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/theme/white.min.css">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@600;700&family=Roboto:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================================
+   Design tokens. Derived from brand anchors:
+   base #443F3F · primary #CF3F02 · white #FFFFFF
+   ============================================================ */
+:root {
+  /* base scale */
+  --base:        #443F3F;   /* anchor. headings, dark slide bg */
+  --base-700:    #2E2B2B;   /* brand secondary. shade 32 of base */
+  --base-900:    #241F1F;   /* near-black. code blocks */
+  --base-300:    #807C7C;   /* brand secondary. tint 68 of base */
+  --base-150:    #E9E5E2;   /* light neutral. dividers, zebra borders */
+  --base-075:    #F7F4F2;   /* lightest tint. zebra fills */
+
+  /* primary scale */
+  --primary:     #CF3F02;   /* anchor. accents, kickers, emphasis */
+  --primary-200: #CF3F02;   /* accent on dark. true primary, readable on black */
+  --primary-a08: rgba(207, 63, 2, 0.08);  /* panel fills */
+
+  /* semantic */
+  --ink:         var(--base);      /* body text on white */
+  --muted:       #6E6666;          /* secondary text, 5.0:1 on white */
+  --paper:       #FFFFFF;
+
+  /* code foreground scale (on --base-900) */
+  --code-fg:     #F1EDE9;   /* off-white */
+  --code-key:    #FFA36B;   /* keys */
+  --code-str:    #E8D9B8;   /* strings */
+  --code-num:    #9FD0C3;   /* numbers */
+  --code-good:   #B9D98A;   /* highlight / good */
+  --code-cmt:    #9A9191;   /* comments */
+
+  --serif: "Roboto Condensed", "Segoe UI", Helvetica, Arial, sans-serif; /* heading face */
+  --sans:  "Roboto", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono:  "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+/* ============================================================
+   Base typography and layout
+   ============================================================ */
+.reveal {
+  font-family: var(--sans);
+  font-size: 30px;
+  color: var(--ink);
+}
+.reveal .slides section {
+  text-align: left;
+  padding: 0 10px;
+}
+.reveal h1, .reveal h2, .reveal h3 {
+  font-family: var(--serif);
+  color: var(--base);
+  letter-spacing: -0.01em;
+  text-transform: none;
+  line-height: 1.12;
+}
+.reveal h1 { font-size: 2.5em; font-weight: 700; margin-bottom: 0.35em; }
+.reveal h2 { font-size: 1.6em; font-weight: 700; margin-bottom: 0.55em; }
+.reveal h3 { font-size: 1.05em; font-weight: 600; margin-bottom: 0.35em; }
+.reveal p, .reveal li { line-height: 1.45; }
+.reveal strong { color: var(--base); font-weight: 700; }
+.reveal em { color: var(--muted); font-style: italic; }
+.reveal .small { font-size: 0.72em; color: var(--muted); }
+.reveal a { color: var(--primary); }
+
+/* ============================================================
+   Kicker. Uppercase eyebrow above titles.
+   ============================================================ */
+.kicker {
+  font-family: var(--sans);
+  font-size: 0.55em;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--paper);
+  background: var(--primary);
+  display: inline-block;
+  padding: 0.3em 0.8em;
+  border-radius: 6px;
+  margin: 0 0 0.9em 0;
+}
+
+/* ============================================================
+   Columns
+   ============================================================ */
+.cols { display: flex; gap: 34px; align-items: flex-start; }
+.col  { flex: 1; min-width: 0; }
+.col.wide   { flex: 1.35; }
+.col.narrow { flex: 0.8; }
+
+/* ============================================================
+   Cards
+   ============================================================ */
+.card {
+  background: var(--primary-a08);
+  border: 1px solid var(--base-150);
+  border-radius: 14px;
+  padding: 0.7em 0.9em;
+  box-shadow: 0 6px 18px rgba(36, 31, 31, 0.08);
+  font-size: 0.78em;
+}
+.card h3 { margin-top: 0; }
+.card p { margin: 0.2em 0 0 0; }
+.rowcards { display: flex; flex-direction: column; gap: 14px; }
+.rowcards .card {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.5em 0.8em;
+}
+.rowcards .card p { margin: 0; }
+
+/* ============================================================
+   Chips. Small circular icon badges.
+   ============================================================ */
+.chip {
+  flex: 0 0 auto;
+  width: 1.9em;
+  height: 1.9em;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 0.95em;
+  background: var(--base-150);
+  color: var(--base);
+}
+.chip.orange { background: var(--primary); color: var(--paper); }
+.chip.dark   { background: var(--base);    color: var(--paper); }
+.chip svg    { width: 1.05em; height: 1.05em; display: block; }
+
+/* ============================================================
+   Band. Full-width call-out bar at the bottom of content slides.
+   ============================================================ */
+.band {
+  margin-top: 0.9em;
+  background: #000000;
+  color: var(--paper);
+  border: 1px solid var(--base-700);
+  border-radius: 12px;
+  padding: 0.55em 0.9em;
+  font-size: 0.82em;
+  line-height: 1.4;
+}
+.band .burl {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--primary-200);
+}
+.band .lead {
+  color: var(--primary-200);
+  font-weight: 700;
+  margin-right: 0.45em;
+}
+.band strong { color: var(--primary-200); }
+
+/* ============================================================
+   Tables
+   ============================================================ */
+.reveal table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.68em;
+  margin: 0;
+}
+.reveal table th {
+  background: var(--base);
+  color: var(--paper);
+  font-family: var(--sans);
+  font-weight: 700;
+  text-align: left;
+  padding: 0.5em 0.8em;
+  border: none;
+}
+.reveal table td {
+  padding: 0.5em 0.8em;
+  border: none;
+  border-bottom: 1px solid var(--base-150);
+  vertical-align: top;
+}
+.reveal table tbody tr:nth-child(even) { background: var(--base-075); }
+.reveal table tbody tr.hot { background: var(--primary-a08); }
+.reveal table tbody tr.hot td:first-child { box-shadow: inset 3px 0 0 var(--primary); }
+.reveal table td code {
+  font-family: var(--mono);
+  font-size: 0.95em;
+  color: var(--primary);
+  background: var(--primary-a08);
+  padding: 0.05em 0.35em;
+  border-radius: 5px;
+}
+
+/* ============================================================
+   Code blocks with manual token spans
+   ============================================================ */
+.reveal pre {
+  width: 100%;
+  margin: 0;
+  box-shadow: 0 8px 22px rgba(36, 31, 31, 0.18);
+  border-radius: 12px;
+  font-size: 0.62em;
+}
+.reveal pre code {
+  font-family: var(--mono);
+  background: var(--base-900);
+  color: var(--code-fg);
+  border-radius: 12px;
+  padding: 0.9em 1.1em;
+  line-height: 1.5;
+  max-height: none;
+  display: block;
+  overflow-x: auto;      /* pre text does not wrap. scroll instead of overflow. */
+  white-space: pre;
+}
+.tk { color: var(--code-key); }   /* keys */
+.tv { color: var(--code-str); }   /* string values */
+.tu { color: var(--code-num); }   /* numbers */
+.tg { color: var(--code-good); font-weight: 600; } /* highlight */
+.tc { color: var(--code-cmt); font-style: italic; } /* comments */
+
+.title-slide h1 { font-size: 2.7em; margin-bottom: 0.2em; }
+.title-slide .subtitle {
+  font-size: 0.9em;
+  color: var(--base-150);
+  max-width: 22em;
+}
+
+/* ============================================================
+   Ask rows. Numbered recommendation rows on dark slides.
+   ============================================================ */
+.ask {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75em;
+  background: var(--primary-a08);
+  border: 1px solid var(--base-150);
+  border-radius: 12px;
+  padding: 0.55em 0.8em;
+  margin-bottom: 0.55em;
+  font-size: 0.82em;
+  line-height: 1.4;
+}
+.num {
+  flex: 0 0 auto;
+  width: 1.55em;
+  height: 1.55em;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 0.9em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.1em;
+}
+
+/* ============================================================
+   Dark slide treatment. Title slide only.
+   ============================================================ */
+.reveal section[data-background-color] h1,
+.reveal section[data-background-color] p,
+.reveal section[data-background-color] strong {
+  color: var(--paper);
+}
+.reveal section[data-background-color] em { color: var(--base-150); }
+.reveal section[data-background-color] .small { color: var(--base-150); }
+
+/* QR codes on the closing slides */
+.reveal .qr {
+  display: block;
+  width: 215px;
+  height: 215px;
+  background: var(--paper);
+  border: 1px solid var(--base-150);
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 6px 18px rgba(36, 31, 31, 0.08);
+  margin: 0 auto;
+}
+.qrcap {
+  text-align: center;
+  font-size: 0.55em;
+  color: var(--muted);
+  margin-top: 0.5em;
+}
+.qrcol { align-self: center; }
+
+/* small utility for the TOC visual */
+.toc-line { display: flex; justify-content: space-between; gap: 1.2em; }
+.dots {
+  flex: 1;
+  border-bottom: 2px dotted var(--base-300);
+  transform: translateY(-0.35em);
+}
+
+/* bio column. avatar circle and GitHub handle. */
+.bio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5em;
+  padding-top: 0.3em;
+}
+.reveal .bio .avatar {
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 5px solid var(--primary);
+  box-shadow: 0 10px 26px rgba(36, 31, 31, 0.18);
+  margin: 0;
+  background: var(--base-150);
+}
+.bio .gh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  font-family: var(--mono);
+  font-size: 0.68em;
+  color: var(--base);
+  background: var(--primary-a08);
+  border: 1px solid var(--base-150);
+  border-radius: 999px;
+  padding: 0.25em 0.8em;
+  margin: 0;
+}
+.bio .gh svg { width: 1.1em; height: 1.1em; display: block; }
+
+
+/* reveal slide number. bottom-right on every slide. */
+.reveal .slide-number {
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 16px;
+  color: var(--base-300);
+  left: 14px;
+  right: auto;
+  bottom: 10px;
+}
+
+/* keep the nav arrows clear of the slide number and out of the content */
+.reveal .controls {
+  right: 8px;
+  bottom: 8px;
+  color: var(--base-300);
+}
+</style>
+</head>
+<body>
+
+<div class="reveal">
+<div class="slides">
+
+<!-- ========== 1 · TITLE ========== -->
+<section class="title-slide" data-background-color="#000000">
+  <p class="kicker">Cell&#8209;based spatiotemporal data standards &middot; ESIP July 2026</p>
+  <h1>GeoZarr status and plans</h1>
+  <p class="subtitle">From a monolithic spec to a profile over composable Zarr conventions.</p>
+  <p class="byline"><strong>Max Jones</strong> &middot; Development Seed &middot; OGC GeoZarr SWG chair</p>
+  <aside class="notes">
+    Ethan gave the abstract data model. Dave covered the Zarr, STAC, and OGC-API landscape. Pick the story up at how GeoZarr assembles those pieces for geospatial data. Five minutes, five beats: the strategic reset, documenting it in the revised OGC charter, what shipped in the meantime, what is still being worked out, and where we need each other.
+  </aside>
+</section>
+
+<!-- ========== 2 · WHAT GEOZARR IS NOW ========== -->
+<section>
+  <p class="kicker">Strategic reset &middot; December 2025</p>
+  <h2>A profile over composable conventions.</h2>
+  <img src="_static/pillars.png" alt="GeoZarr shown as a beam resting on three pillars labeled proj, spatial, and multiscales" style="width: 82%; display: block; margin: 0.5em auto 0;">
+  <div class="band"><span class="lead">Why.</span> A unified abstract data model proved too complex to maintain and adopt. Small, <strong>self&#8209;contained conventions</strong> are how this community reaches consensus.</div>
+  <aside class="notes">
+    This was the strategic reset of December 2025, geozarr-spec issue 101. Two years of designing a unified abstract data model showed limited effectiveness. Too complex, difficult to maintain, and hard for contributors to adopt. Consensus was difficult to reach. The reset: concrete, thematic, self-contained conventions that address needs the community already expressed. GeoZarr is now a profile over those conventions, built on the framework prototyped at the October 2025 Zarr Summit. Each convention does one job. GeoZarr selects and integrates a set of them. Also state the contract for this room. Conventions change interpretation. They never change encoding. A plain Zarr reader that ignores a convention is never broken by it.
+  </aside>
+</section>
+
+<!-- ========== 3 · DOCUMENTING THE RESET (OGC TRACK) ========== -->
+<section>
+  <p class="kicker">Documenting the reset</p>
+  <h2>Charter open for comment. Timeline proposed.</h2>
+  <div class="cols">
+    <div class="col wide">
+      <div class="rowcards">
+        <div class="card"><span class="chip dark">&#10003;</span><p><strong>v0.1 conventions released</strong> &mdash; June 2026</p></div>
+        <div class="card"><span class="chip orange">&#9998;</span><p><strong>Re&#8209;charter</strong> &mdash; open for comment</p></div>
+        <div class="card"><span class="chip">Q3</span><p><strong>Release candidate</strong> &mdash; 2026</p></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3>Scope = capabilities, not conventions.</h3>
+        <p>Initially propose 18 chartered capabilities, to be realized through conventions.</p>
+        <p style="margin-top: 0.5em;"><strong>Open question:</strong> how much detail keeps an SWG focused?</p>
+      </div>
+    </div>
+    <div class="col narrow qrcol">
+      <img class="qr" src="_static/qr_charter_pr.png" alt="QR code linking to the revised SWG charter pull request, geozarr-spec PR 145">
+      <p class="qrcap">Charter PR #145</p>
+    </div>
+  </div>
+  <div class="band"><span class="lead">Comment now.</span> Revised SWG charter open through <strong>August 17</strong>: <span class="burl">geozarr-spec PR #145</span> on GitHub, and in OGC Agora.</div>
+  <aside class="notes">
+    The revised SWG charter is open for public comment through August 17. It is a pull request on geozarr-spec and is also posted in OGC Agora. It serves three data families: CF/netCDF-style data, GeoTIFF/COG-style data, and novel applications like DGGS and vector data cubes. The scope is a table of 18 capabilities, not named conventions. Conventions realize capabilities through an evaluation process. Later versions arrive through SWG Tasks, not charter amendments. Pose the open question. Is a capability table the right way to keep a working group focused? How much detail belongs in a charter versus a work plan? This room has direct experience from CF, STAC, and OGC-API governance. Flag the timeline as proposed. The charter is exactly what is under comment. Release candidate and OAB review this quarter. Public comment and adoption votes in Q4 2026.
+  </aside>
+</section>
+
+<!-- ========== 4 · BUILDING BLOCKS SHIPPED ========== -->
+<section>
+  <p class="kicker">What's been done in the meantime</p>
+  <h2>Three conventions, released at v0.1.</h2>
+  <table>
+    <thead>
+      <tr><th>Convention</th><th>What it describes</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>spatial</code></td><td>Affine (functional) coordinates for the 2D X/Y plane: transform, bounding box, spatial dimensions.</td><td>v0.1 &middot; June 2026</td></tr>
+      <tr><td><code>proj</code></td><td>Coordinate reference system, as an EPSG code, WKT2, or PROJJSON.</td><td>v0.1 &middot; June 2026</td></tr>
+      <tr><td><code>multiscales</code></td><td>Overview pyramids. Resolution levels with a scale and translate transform per level.</td><td>v0.1 &middot; June 2026</td></tr>
+    </tbody>
+  </table>
+  <p class="small" style="margin-top: 0.6em;">These are pre&#8209;stable. Breaking changes are possible until the first stable v1. We anticipate v1 before the end of 2026.</p>
+  <div class="band"><strong>Please try them now.</strong> Adoption feedback is what moves them to v1. Join the many existing implementations.</div>
+  <aside class="notes">
+    One sentence per row. Do not read the table. All three released at v0.1 last month. Pre-stable means breaking changes are possible until v1. We anticipate v1 before the end of 2026. Implementations: a Python toolkit with models, a validator, and a CLI. A Julia implementation of multiscales is in progress. Worked examples cover Sentinel-2, COG-to-Zarr, and STAC integration. Land the ask. There is no stable alternative for describing any of this in Zarr today, so please try them now. Adoption and implementation feedback is exactly what moves them to v1.
+  </aside>
+</section>
+
+<!-- ========== 5 · OPEN DESIGN SPACE ========== -->
+<section>
+  <p class="kicker">Active development</p>
+  <h2>Explicit coordinates.</h2>
+  <div class="cols" style="align-items: center;">
+    <div class="col wide">
+      <p><code style="font-family: var(--mono); color: var(--primary); background: var(--primary-a08); padding: 0.05em 0.35em; border-radius: 5px;">spatial</code> covers <strong>affine (functional) coordinates</strong>. A transform maps array indices to coordinates.</p>
+      <p>Currently navigating <strong>multiple proposals</strong> for explicit coordinates.</p>
+    </div>
+    <div class="col">
+      <img src="_static/explicit_coords.png" alt="A temperature data cube with dimensions x, y, and time, alongside explicit coordinate arrays lat(x,y), lon(x,y), and time(time)" style="max-height: 370px; max-width: 100%; width: auto; display: block; margin: 0 auto;">
+    </div>
+  </div>
+  <div class="band"><span class="lead">Why it matters for ESIP.</span> The CF, STAC, and OGC&#8209;API communities can help shape the outcome.</div>
+  <aside class="notes">
+    What is deliberately not settled: explicit coordinates. spatial defines coordinates functionally, through an affine transform from array indices to coordinates. Many datasets need explicit coordinate arrays instead. One example is Sentinel-1, where axes are non-separable. The revised charter includes explicit coordinates as an in-scope capability, a peer of functional coordinates. Two candidate conventions exist: cs, at Pilot maturity with two released implementations, and coords, a proposal. The SWG's evaluation process determines which are incorporated. Alongside that, the charter's scope table decomposes CF into capabilities: units, time, missing data, value interpretation, and more. Future GeoZarr versions select conventions for those capabilities through the SWG Task process. The aim is to reuse CF semantics in Zarr rather than reinvent them. This is the part of the roadmap where input from the communities in this room matters most.
+  </aside>
+</section>
+
+<!-- ========== 6 · WHERE WE NEED EACH OTHER ========== -->
+<section>
+  <p class="kicker">Discussion ideas</p>
+  <h2>Where we need each other.</h2>
+  <div class="cols">
+    <div class="col wide">
+      <div class="ask"><span class="num">1</span><span><strong>CF / CDM.</strong> Which CF constructs map cleanly onto safely&#8209;ignorable conventions?</span></div>
+      <div class="ask"><span class="num">2</span><span><strong>STAC.</strong> Datacube/bands overlaps with <code style="font-family: var(--mono);">spatial</code>/<code style="font-family: var(--mono);">proj</code>. Agree which layer is authoritative.</span></div>
+      <div class="ask"><span class="num">3</span><span><strong>OGC API&#8209;EDR.</strong> GeoZarr supplies the metadata EDR queries need. Prototype it together.</span></div>
+      <div class="ask"><span class="num">4</span><span><strong>Process.</strong> Comment on the charter. Converge on coordinates. Establish where to bridge these communities.</span></div>
+    </div>
+    <div class="col narrow qrcol">
+      <img class="qr" src="_static/qr_geozarr_calendar.png" alt="QR code linking to the GeoZarr events calendar">
+      <p class="qrcap">Join GeoZarr events &mdash; subscribe to calendar</p>
+    </div>
+  </div>
+  <div class="band"><span class="lead">Join us.</span> <span class="burl" style="color: var(--paper);">geozarr.org</span></div>
+  <aside class="notes">
+    About seventy-five seconds. This feeds the open discussion. CF and the CDM: the CF-alignment layer needs CF-community review of which constructs map cleanly onto safely-ignorable Zarr conventions and which genuinely don't. STAC: the datacube-extension and bands alignment overlaps with what spatial and proj already encode inside the store. Decide together which layer is authoritative instead of double-describing coordinates in catalog and store metadata. EDR: these conventions supply exactly the CRS and coordinate metadata an EDR backend needs to serve position, area, and cube queries over Zarr collections. A prototype would be a strong joint demonstration. Close on process. Comment on the charter PR. Join the coordinate-convention convergence. Establish where to bridge these communities. The proposed seminar series is one option.
+  </aside>
+</section>
+
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/plugin/notes/notes.min.js"></script>
+<script>
+  Reveal.initialize({
+    width: 1280,
+    height: 720,
+    margin: 0.06,
+    hash: true,
+    center: false,
+    transition: "fade",
+    transitionSpeed: "fast",
+    slideNumber: "c/t",
+    plugins: [ RevealNotes ]
+  });
+</script>
+
+</body>
+</html>
